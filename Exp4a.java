@@ -1,3 +1,4 @@
+// PRIORITY SCHEDULING (NON-PREEMPTIVE)
 import java.util.*;
 
 class Process {
@@ -17,7 +18,7 @@ class Process {
     }
 }
 
-class Exp4 {
+class Exp4a {
         public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = 3;

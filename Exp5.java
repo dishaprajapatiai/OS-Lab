@@ -1,106 +1,92 @@
-import java.util.*;
+import java.util.concurrent.Semaphore;
 
-class Process {
-    int pid;   // Process ID
-    int at;    // Arrival Time
-    int bt;    // Burst Time
-    int rt;    // Remaining Time
-    int ct;    // Completion Time
-    int tat;   // Turnaround Time
-    int wt;    // Waiting Time
-
-    Process(int pid, int at, int bt) {
-        this.pid = pid;
-        this.at = at;
-        this.bt = bt;
-        this.rt = bt; // initially remaining = burst
+class Exp5 {
+    // Shared resource
+    static class SharedData {
+        int data = 0;
     }
-}
 
-public class Exp5 {
+    static SharedData shared = new SharedData();
+
+    // Semaphores for synchronization
+    static Semaphore mutex = new Semaphore(1);    // To protect readCount
+    static Semaphore wrt = new Semaphore(1);      // To control access to shared resource
+
+    static int readCount = 0;  // Number of active readers
+
+    // Reader Thread
+    static class Reader extends Thread {
+        private int readerId;
+
+        Reader(int id) {
+            this.readerId = id;
+        }
+
+        public void run() {
+            try {
+                // Entry section for reader
+                mutex.acquire();
+                readCount++;
+                if (readCount == 1) wrt.acquire();  // First reader locks the writer
+                mutex.release();
+
+                // Reading section
+                System.out.println("Reader " + readerId + " is READING. Data = " + shared.data);
+                Thread.sleep(500);
+
+                // Exit section
+                mutex.acquire();
+                readCount--;
+                if (readCount == 0) wrt.release();  // Last reader releases writer lock
+                mutex.release();
+
+                System.out.println("Reader " + readerId + " has FINISHED reading.");
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // Writer Thread
+    static class Writer extends Thread {
+        private int writerId;
+
+        Writer(int id) {
+            this.writerId = id;
+        }
+
+        public void run() {
+            try {
+                // Entry section for writer
+                wrt.acquire();
+
+                // Writing section
+                shared.data++;
+                System.out.println("Writer " + writerId + " is WRITING. New Data = " + shared.data);
+                Thread.sleep(1000);
+
+                // Exit section
+                System.out.println("Writer " + writerId + " has FINISHED writing.");
+                wrt.release();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // Main Method
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
+        Reader r1 = new Reader(1);
+        Reader r2 = new Reader(2);
+        Writer w1 = new Writer(1);
+        Reader r3 = new Reader(3);
+        Writer w2 = new Writer(2);
 
-        System.out.print("Enter number of processes: ");
-        int n = sc.nextInt();
-
-        System.out.print("Enter Time Quantum: ");
-        int tq = sc.nextInt();
-
-        Process[] p = new Process[n];
-        for (int i = 0; i < n; i++) {
-            System.out.println("Enter Arrival Time and Burst Time for P" + (i + 1) + " :");
-            int at = sc.nextInt();
-            int bt = sc.nextInt();
-            p[i] = new Process(i + 1, at, bt);
-        }
-
-        Arrays.sort(p, Comparator.comparingInt(a -> a.at));
-
-        Queue<Integer> q = new LinkedList<>();
-        boolean[] inQueue = new boolean[n];
-        int time = 0, completed = 0;
-
-        // Add the first process that arrives at time 0
-        for (int i = 0; i < n; i++) {
-            if (p[i].at <= time && !inQueue[i]) {
-                q.add(i);
-                inQueue[i] = true;
-            }
-        }
-
-        while (!q.isEmpty()) {
-            int idx = q.poll();
-
-            if (p[idx].rt > tq) {
-                time += tq;
-                p[idx].rt -= tq;
-            } else {
-                time += p[idx].rt;
-                p[idx].rt = 0;
-                p[idx].ct = time;
-                p[idx].tat = p[idx].ct - p[idx].at;
-                p[idx].wt = p[idx].tat - p[idx].bt;
-                completed++;
-            }
-
-            // add newly arrived processes
-            for (int i = 0; i < n; i++) {
-                if (p[i].at <= time && !inQueue[i] && p[i].rt > 0) {
-                    q.add(i);
-                    inQueue[i] = true;
-                }
-            }
-
-            // if process not finished, push it back
-            if (p[idx].rt > 0) {
-                q.add(idx);
-            }
-
-            // If queue is empty but some processes are still left
-            if (q.isEmpty() && completed < n) {
-                for (int i = 0; i < n; i++) {
-                    if (!inQueue[i] && p[i].rt > 0) {
-                        q.add(i);
-                        inQueue[i] = true;
-                        break;
-                    }
-                }
-            }
-        }
-
-        double avgTAT = 0, avgWT = 0;
-        System.out.println("\nPID\tAT\tBT\tCT\tTAT\tWT");
-        for (Process pr : p) {
-            System.out.println("P" + pr.pid + "\t" + pr.at + "\t" + pr.bt + "\t" +
-                    pr.ct + "\t" + pr.tat + "\t" + pr.wt);
-            avgTAT += pr.tat;
-            avgWT += pr.wt;
-        }
-
-        System.out.println("\nAverage TAT = " + (avgTAT / n));
-        System.out.println("Average WT = " + (avgWT / n));
-
-        sc.close();
+        // Start threads in mixed order to simulate concurrency
+        r1.start();
+        w1.start();
+        r2.start();
+        w2.start();
+        r3.start();
     }
 }

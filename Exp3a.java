@@ -1,3 +1,4 @@
+// SHORTEST JOB FIRST (SJF) SCHEDULING (NON-PREEMPTIVE)
 import java.util.*;
 class Process {
     int pid, at, bt, ct, tat, wt;

@@ -1,4 +1,6 @@
+// SHORTEST REMAINING TIME FIRST (SRTF) SCHEDULING (PREEMPTIVE)
 import java.util.*;
+
 
 class Process {
     int pid, at, bt, ct, tat, wt, remaining;
